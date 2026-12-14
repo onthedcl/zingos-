@@ -681,3 +681,35 @@ button {
   15% { opacity: 1; }
   100% { transform: translateY(-160px) rotate(15deg); opacity: 0; }
 }
+
+/* ---------- Harder levels ---------- */
+
+/* 5 or 6 pictures: three smaller tiles per row so they fit on a phone. */
+.choices.many {
+  gap: 12px;
+}
+
+.choices.many .choice {
+  width: min(28vw, 130px);
+  border-radius: 22px;
+}
+
+.choices.many .choice-label {
+  font-size: 15px;
+}
+
+.choices.many .choice-label.long {
+  font-size: 12px;
+}
+
+.level-up {
+  margin: 0;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #ff6b9d;
+  font-size: 22px;
+  font-weight: bold;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  animation: pop-in 0.5s ease-out 0.3s both;
+}
