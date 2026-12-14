@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { makeRound, lines, MAX_DIFFICULTY, ROUND_LENGTH, BREAK_AFTER } from './game.js';
+import { makeRound, lines, nextDifficulty, ROUND_LENGTH, BREAK_AFTER } from './game.js';
 import BreakScreen from './BreakScreen.jsx';
 import Garden from './Garden.jsx';
 import { Picture, Credits, hasCredits, preloadPhotos } from './Picture.jsx';
@@ -111,6 +111,8 @@ function GameScreen({ childName, flowers, setFlowers, difficulty, setDifficulty,
   const [roundDone, setRoundDone] = useState(false);
   const [onBreak, setOnBreak] = useState(false);
   const [wrongId, setWrongId] = useState(null);
+  const [misses, setMisses] = useState(0); // wrong taps this round, for the level
+  const [leveledUp, setLeveledUp] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
   const timers = useRef([]);
   const welcomed = useRef(false);
@@ -142,6 +144,7 @@ function GameScreen({ childName, flowers, setFlowers, difficulty, setDifficulty,
     if (choice.id !== question.target.id) {
       // No penalty: name what they tapped, then ask again.
       playSound('oops');
+      setMisses((m) => m + 1);
       setWrongId(choice.id);
       say(lines.thatsThe(choice), lines.find(question.target));
       later(() => setWrongId(null), 600);
@@ -170,7 +173,9 @@ function GameScreen({ childName, flowers, setFlowers, difficulty, setDifficulty,
     // otherwise the garden celebration.
     later(() => {
       setCelebrating(false);
-      if (difficulty < MAX_DIFFICULTY) setDifficulty(difficulty + 1);
+      const next = nextDifficulty(difficulty, misses);
+      setLeveledUp(next > difficulty);
+      setDifficulty(next);
       if (newSinceBreak >= BREAK_AFTER) {
         setOnBreak(true);
         return;
@@ -185,6 +190,7 @@ function GameScreen({ childName, flowers, setFlowers, difficulty, setDifficulty,
   const playAgain = () => {
     unlockAudio();
     setAnswered(0);
+    setMisses(0);
     setRoundStart(flowers);
     setRoundDone(false);
     setQuestion(makeRound(difficulty));
@@ -211,6 +217,7 @@ function GameScreen({ childName, flowers, setFlowers, difficulty, setDifficulty,
     return (
       <div className="round-done">
         <h2 className="round-title">Round done!</h2>
+        {leveledUp && <p className="level-up">⭐ Level up! ⭐</p>}
         <p className="round-sub">
           {childName}'s garden has {flowers} flower{flowers === 1 ? '' : 's'}
         </p>
@@ -270,7 +277,7 @@ function GameScreen({ childName, flowers, setFlowers, difficulty, setDifficulty,
         ))}
       </div>
 
-      <div className="choices" key={question.id}>
+      <div className={`choices${question.choices.length > 4 ? ' many' : ''}`} key={question.id}>
         {question.choices.map((choice) => (
           <ChoiceButton
             key={choice.id}
@@ -278,6 +285,7 @@ function GameScreen({ childName, flowers, setFlowers, difficulty, setDifficulty,
             wrong={wrongId === choice.id}
             correct={celebrating && choice.id === question.target.id}
             dimmed={celebrating && choice.id !== question.target.id}
+            hideLabel={question.hideLabels}
             onPress={() => handleChoice(choice)}
           />
         ))}
@@ -290,7 +298,7 @@ function GameScreen({ childName, flowers, setFlowers, difficulty, setDifficulty,
   );
 }
 
-function ChoiceButton({ choice, onPress, wrong, correct, dimmed }) {
+function ChoiceButton({ choice, onPress, wrong, correct, dimmed, hideLabel }) {
   const className = ['choice', choice.photo && 'has-photo', wrong && 'wiggle', correct && 'bounce', dimmed && 'dimmed']
     .filter(Boolean)
     .join(' ');
@@ -302,7 +310,9 @@ function ChoiceButton({ choice, onPress, wrong, correct, dimmed }) {
       aria-label={choice.label}
     >
       <Picture item={choice} />
-      <span className={`choice-label${choice.label.length > 10 ? ' long' : ''}`}>{choice.label}</span>
+      {!hideLabel && (
+        <span className={`choice-label${choice.label.length > 10 ? ' long' : ''}`}>{choice.label}</span>
+      )}
     </button>
   );
 }
